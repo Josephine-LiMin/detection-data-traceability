@@ -38,7 +38,14 @@ jobs:
             Expand-Archive target/trace-demo.zip 'target/smoke test'
             Set-Location 'target/smoke test'
             try {
+              # Reproduce JAVA_HOME selecting an older runtime while PATH includes 21.
+              $jdk21 = $env:JAVA_HOME
+              if (!$env:JAVA_HOME_17_X64) { throw "Missing JDK 17 test fixture" }
+              $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+              $env:JAVA_HOME_21_X64 = $null
+              $env:Path = "$env:JAVA_HOME\bin;$jdk21\bin;$env:Path"
               & .\scripts\demo.ps1 -Action start -NoBrowser
+              if ($env:JAVA_HOME -ne $jdk21.TrimEnd('\')) { throw "Wrong JDK selected" }
               $before = Get-Content local/launcher/java.json -Raw | ConvertFrom-Json
               Copy-Item ../upgrade/incoming . -Recurse
               & .\scripts\demo.ps1 -Action update -NoBrowser
@@ -71,4 +78,13 @@ jobs:
         with:
           name: trace-jar
           path: target/trace-1.jar
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: trace-launcher
+          path: |
+            scripts/demo.ps1
+            start-demo.bat
+            update-demo.bat
+            stop-demo.bat
           if-no-files-found: error

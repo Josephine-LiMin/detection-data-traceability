@@ -1,5 +1,11 @@
 # Windows 11 更新与录制
 
+## 已装 Java 21 仍提示版本错误
+
+仅下载最新构建的 **trace-launcher**，将三个 bat 文件和 scripts 子目录合并到原项目，确认替换 scripts/demo.ps1。之前执行更新失败时，保留 incoming 文件夹，再双击 update-demo.bat。已完成更新时双击 start-demo.bat。
+
+启动器会跳过其它版本并显示实际选择的 java.exe 路径。它只对本次脚本及其子进程设置 JAVA_HOME，不改系统设置。若 JDK 安装在自定义位置，在项目 local 文件夹新建 java-home.txt，用 UTF-8 保存一行实际的 JDK 21 根目录，例如 D:\Java\jdk-21。确认该目录下有 bin\java.exe，源码构建还需要 bin\javac.exe。不要将示例路径原样填入，除非它确实是安装位置。
+
 ## 已有数据库和 BGE 时，只下载 trace-update
 
 1. 在 GitHub 的 [Actions 页面](https://github.com/Josephine-LiMin/detection-data-traceability/actions/workflows/windows.yml) 选择分支 codex/opening-demo 最新一次绿色构建。登录后在页面底部 Artifacts 下载 **trace-update**，无需再下载模型。压缩包是运行文件更新，不会同步 Java 源代码。

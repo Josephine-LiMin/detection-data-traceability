@@ -29,19 +29,98 @@ function Test-Listening([string]$kind) {
     finally { $client.Dispose() }
 }
 
+function Get-JavaCandidates {
+    # 允许单独指定解压安装的 JDK，无需修改 Windows 全局设置。
+    $override = Join-Path $root 'local\java-home.txt'
+    if (Test-Path -LiteralPath $override -PathType Leaf) {
+        Get-Content -LiteralPath $override -Encoding UTF8 -TotalCount 1
+    }
+    $env:JAVA_HOME
+    $env:JAVA_HOME_21_X64
+    Get-Command java.exe -All -CommandType Application -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.Source }
+
+    foreach ($base in @($env:ProgramFiles, $env:LOCALAPPDATA)) {
+        if (!$base) { continue }
+        foreach ($vendor in @('Java','Eclipse Adoptium','Microsoft','Amazon Corretto','Zulu','BellSoft','Semeru','Programs\Eclipse Adoptium','Programs\Java')) {
+            Get-ChildItem -LiteralPath (Join-Path $base $vendor) -Directory -Filter '*21*' -ErrorAction SilentlyContinue |
+                ForEach-Object { $_.FullName }
+        }
+    }
+    if ($env:USERPROFILE) {
+        Get-ChildItem -LiteralPath (Join-Path $env:USERPROFILE '.jdks') -Directory -Filter '*21*' -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName }
+    }
+}
+
+function Read-JavaProperties([string]$exe) {
+    # Java 把版本和属性写到标准错误流，不能依赖厂商名称、语言或第一行。
+    $proc = New-Object System.Diagnostics.Process
+    $proc.StartInfo.FileName = $exe
+    $proc.StartInfo.Arguments = '-XshowSettings:properties -version'
+    $proc.StartInfo.UseShellExecute = $false
+    $proc.StartInfo.CreateNoWindow = $true
+    $proc.StartInfo.RedirectStandardError = $true
+    $proc.StartInfo.RedirectStandardOutput = $true
+    try {
+        [void]$proc.Start()
+        $stderr = $proc.StandardError.ReadToEndAsync()
+        $stdout = $proc.StandardOutput.ReadToEndAsync()
+        if (!$proc.WaitForExit(10000)) {
+            $proc.Kill() # 仅本次新建的版本查询进程
+            throw '版本查询超时'
+        }
+        if ($proc.ExitCode -ne 0) { throw "版本查询退出码 $($proc.ExitCode)" }
+        $output = $stderr.Result + "`n" + $stdout.Result
+        if ($output -notmatch '(?m)^\s*java\.specification\.version\s*=\s*([0-9.]+)\s*$') {
+            throw '无法读取 Java 规范版本'
+        }
+        $major = $Matches[1]
+        $runtime = if ($output -match '(?m)^\s*java\.home\s*=\s*(.+)$') { $Matches[1].Trim() }
+        return @{version=$major;runtime=$runtime}
+    } finally { $proc.Dispose() }
+}
+
 function Get-Java21 {
-    if ($env:JAVA_HOME) {
-        $bin = Join-Path $env:JAVA_HOME 'bin\java.exe'
-        if (!(Test-Path -LiteralPath $bin)) { throw 'JAVA_HOME 无效，请指向 JDK 21 根目录（不含 bin）。' }
-    } else {
-        $bin = (Get-Command java.exe -ErrorAction SilentlyContinue).Source
-        if (!$bin) { throw '未找到 Java，请安装 JDK 21 并设置 JAVA_HOME。' }
+    $seen = @{}
+    $needsJdk = $Action -eq 'update' -and !(Test-Path -LiteralPath (Join-Path $root 'incoming\trace-1.jar'))
+    foreach ($value in (Get-JavaCandidates)) {
+        if (!$value) { continue }
+        try {
+            $path = $value.Trim().Trim('"').TrimEnd('\','/')
+            if (![IO.Path]::IsPathRooted($path)) { continue }
+            if ($path -match '[\\/]java\.exe$') { $bin = $path }
+            elseif ($path -match '[\\/]bin$') { $bin = Join-Path $path 'java.exe' }
+            else { $bin = Join-Path $path 'bin\java.exe' }
+            if ($seen[$bin]) { continue }
+            $seen[$bin] = $true
+            if (!(Test-Path -LiteralPath $bin -PathType Leaf)) {
+                Write-Host "没有找到 $bin，继续查找。"
+                continue
+            }
+            $probe = Read-JavaProperties $bin
+            if ($probe.version -ne '21') {
+                Write-Host "跳过 Java $($probe.version)  $bin"
+                continue
+            }
+            $jdk = Split-Path (Split-Path $bin)
+            # Oracle javapath 等重定向程序的真实安装目录由 JVM 报告。
+            if ($probe.runtime -and (Test-Path -LiteralPath (Join-Path $probe.runtime 'bin\java.exe') -PathType Leaf)) {
+                $jdk = $probe.runtime
+                $bin = Join-Path $jdk 'bin\java.exe'
+            }
+            if ($needsJdk -and !(Test-Path -LiteralPath (Join-Path $jdk 'bin\javac.exe') -PathType Leaf)) {
+                Write-Host "只有运行环境，构建需要 JDK 21，跳过 $bin"
+                continue
+            }
+            $env:JAVA_HOME = $jdk
+            Write-Host "使用 Java 21  $bin"
+            return $bin
+        } catch {
+            Write-Host "无法检查 $value，$($_.Exception.Message)"
+        }
     }
-    $version = & $bin --version
-    if ($LASTEXITCODE -ne 0 -or ($version | Select-Object -First 1) -notmatch '^(openjdk|java) 21(\.| |$)') {
-        throw '需要 Java 21，请检查 JAVA_HOME 和 PATH。'
-    }
-    return $bin
+    throw '未检测到可用的 JDK 21。请将 JDK 21 根目录（包含 bin 的目录）写入项目 local\java-home.txt，保存为 UTF-8 后重试。'
 }
 
 function Get-ModelPython {
