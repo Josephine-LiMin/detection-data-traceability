@@ -1,0 +1,67 @@
+name: Windows build and test
+on:
+  push:
+    branches: [codex/opening-demo, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and run JUnit
+        run: mvn -B -ntp package
+      - name: Assemble and check offline packages
+        run: |
+          python scripts/bundle.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/package_smoke.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive target/trace-demo.zip target/windows
+          Expand-Archive target/trace-update.zip target/upgrade
+      - name: Check launcher and update with Windows PowerShell
+        shell: powershell
+        run: |
+          Expand-Archive target/trace-demo.zip 'target/smoke test'
+          Set-Location 'target/smoke test'
+          try {
+            & .\scripts\demo.ps1 -Action start -NoBrowser
+            if ($LASTEXITCODE) { throw "start failed" }
+            $before = Get-Content local/launcher/java.json -Raw | ConvertFrom-Json
+            Copy-Item ../upgrade/incoming . -Recurse
+            & .\scripts\demo.ps1 -Action update -NoBrowser
+            if ($LASTEXITCODE) { throw "update failed" }
+            $after = Get-Content local/launcher/java.json -Raw | ConvertFrom-Json
+            if ($before.token -ne $after.token) { throw "Unnecessary restart" }
+            if ((Invoke-RestMethod http://127.0.0.1:8080/api/info).batches.Count) { throw "Unexpected import" }
+          } finally {
+            & .\scripts\demo.ps1 -Action stop -NoBrowser
+          }
+          if (Get-Process -Id $before.processId -ErrorAction SilentlyContinue) { throw "Stop failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trace-windows
+          path: target/windows/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trace-update
+          path: target/upgrade/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trace-jar
+          path: target/trace-1.jar
+          if-no-files-found: error
