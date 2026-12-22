@@ -45,7 +45,13 @@ class Matching {
       int refCount,
       boolean triggered) {}
 
-  record Prediction(String method, String mode, String revision, List<Suggest> columns, long ms) {}
+  record Prediction(
+      String method,
+      String mode,
+      String revision,
+      List<Suggest> columns,
+      long ms,
+      Double inferenceMs) {}
 
   static double dice(String a, String b) {
     var x = a.codePoints().boxed().collect(Collectors.toSet());
@@ -224,7 +230,10 @@ class Matching {
         mode,
         semantic ? data.path("revision").asText() : "",
         out,
-        (System.nanoTime() - start) / 1000000);
+        (System.nanoTime() - start) / 1000000,
+        semantic && data.path("inferenceMs").isNumber()
+            ? data.get("inferenceMs").doubleValue()
+            : null);
   }
 
   static Object voltage(String method) throws Exception {
@@ -242,10 +251,38 @@ class Matching {
               "measured",
               w1(sample, ctx.measured)));
     }
+    require(Set.of("", "bge", "hybrid").contains(method), "请选择语义或分布重排");
+    Prediction prediction = method.isEmpty() ? null : predict(s, method, "all", List.of(), true);
+    // 重排只交换前两位。用同次推理保留的原始余弦分和标准字段顺序恢复初排，避免二次推理。
+    var original =
+        prediction == null
+            ? List.of()
+            : prediction.columns.stream()
+                .map(
+                    col ->
+                        col.top.stream()
+                            .sorted(
+                                Comparator.comparingDouble(Candidate::score)
+                                    .reversed()
+                                    .thenComparingInt(c -> ids.indexOf(c.id)))
+                            .toList())
+                .toList();
     return Map.of(
         "rows",
         result,
         "prediction",
-        method.isEmpty() ? Map.of() : predict(s, method, "all", List.of(), true));
+        prediction == null ? Map.of() : prediction,
+        "original",
+        original,
+        "gap",
+        GAP,
+        "scale",
+        SCALE,
+        "weight",
+        WEIGHT,
+        "samples",
+        numbers(s.column(0)).size(),
+        "references",
+        ctx.rated.size());
   }
 }

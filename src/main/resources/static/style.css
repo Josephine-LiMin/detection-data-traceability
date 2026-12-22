@@ -289,3 +289,117 @@ a {
     gap: 6px;
   }
 }
+header {
+  padding: 12px 0;
+}
+main {
+  max-width: 1140px;
+  padding-top: 14px;
+}
+section {
+  padding: 16px 22px;
+  margin-top: 12px;
+}
+nav button {
+  padding: 11px 6px;
+}
+.summary {
+  padding: 13px 4px;
+  margin: 10px 0 14px;
+}
+.summary div {
+  gap: 2px;
+}
+.summary b {
+  font-size: 25px;
+}
+.link {
+  background: transparent;
+  color: #435e6d;
+}
+.upload,
+.result,
+.rank {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.upload {
+  cursor: pointer;
+  position: relative;
+  color: #176e67;
+  border: 1px dashed #79b7ae;
+  background: #f3fbf9;
+  border-radius: 10px;
+  padding: 22px;
+  margin: 5px 0;
+}
+.upload:focus-within {
+  outline: 2px solid #00796c;
+}
+.upload b {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.upload p {
+  margin: 3px 0;
+}
+.upload span {
+  border-radius: 7px;
+  padding: 8px 16px;
+  border: 1px solid #81bdb6;
+  background: white;
+}
+.upload input[type="file"] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.result,
+.rank {
+  background: #153748;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 9px;
+  margin: 10px 0;
+}
+.rank p {
+  color: #d6eeeb;
+}
+.rank div {
+  flex: 1;
+}
+.experiment {
+  width: min(810px, 95%);
+  max-height: 90vh;
+  overflow: auto;
+}
+.dev {
+  border-top: 1px solid #dde6eb;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.dev[open] summary {
+  margin-bottom: 16px;
+}
+footer {
+  padding: 12px 4px;
+}
+td,
+th {
+  padding: 9px 10px;
+}
+td .chip {
+  padding: 4px 6px;
+}
+td:has(.chip) {
+  white-space: normal;
+  min-width: 190px;
+}
+.chip {
+  white-space: nowrap;
+}

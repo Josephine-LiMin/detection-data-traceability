@@ -1,4 +1,4 @@
-const token = () => crypto.randomUUID().slice(0, 8)
+const token = () => crypto.randomUUID()
 async function api(path, body) {
   const init =
     body === undefined
@@ -25,15 +25,15 @@ Vue.createApp({
       APPROVED: "已入库",
       REJECTED: "已终止",
     },
-    methods: { exact: "精确字典", dice: "字符 Dice", bge: "BGE 语义", hybrid: "按需一维分布重排" },
+    methods: { exact: "精确字典", dice: "字符 Dice", bge: "BGE 语义", hybrid: "BGE + 按需分布重排" },
     info: {},
     s: null,
     history: {},
     health: {},
     voltage: {},
-    org: "教学中心",
-    batch: "演示-001",
-    example: "A_r1.csv",
+    org: "",
+    batch: "",
+    example: "",
     request: token(),
     source: "",
     file: null,
@@ -53,6 +53,12 @@ Vue.createApp({
   computed: {
     c() {
       return this.s.check
+    },
+    autoCount() {
+      return this.s.prediction.columns.filter((x) => x.pick).length
+    },
+    pending() {
+      return this.s.prediction.columns.filter((x, i) => this.needsReview(i)).length
     },
     active() {
       return ["DRAFT", "READY"].includes(this.s.state)
@@ -120,6 +126,29 @@ Vue.createApp({
     },
   },
   methods: {
+    status(i) {
+      const col = this.s.prediction.columns[i],
+        value = this.s.mapping[i]
+      if (value) {
+        if (this.s.version) return "已确认"
+        return value === col.pick ? "自动推荐" : "人工选择"
+      }
+      if (this.s.version || !col.top.length || col.pick) return "无对应"
+      return col.note.includes("冲突") ? "目标冲突" : "待确认"
+    },
+    needsReview(i) {
+      return ["待确认", "目标冲突"].includes(this.status(i))
+    },
+    basis(col) {
+      const method = this.s.prediction.method
+      if (method === "exact") return col.note || "名称或已选别名一致"
+      if (method === "dice") return "字符交集 · Dice"
+      return (
+        { name: "列名", desc: "列名与说明", examples: "列名与示例", all: "列名、说明与示例" }[
+          this.s.prediction.mode
+        ] + " · 余弦"
+      )
+    },
     semantic(k) {
       return ["bge", "hybrid"].includes(k)
     },
@@ -143,7 +172,9 @@ Vue.createApp({
       }
     },
     async ping() {
+      const wasOnline = this.health.ok
       this.health = await api("health")
+      if (this.health.ok && !wasOnline) this.method = "bge"
       if (!this.health.ok && this.semantic(this.method)) this.method = "dice"
     },
     go(i) {
@@ -152,12 +183,37 @@ Vue.createApp({
       window.scrollTo(0, 0)
     },
     fresh() {
-      this.org = this.s?.org || "教学中心"
-      this.batch = "演示-" + token()
+      const now = new Date()
+      const prefix =
+        "JC-" +
+        [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+          .map((n) => String(n).padStart(2, "0"))
+          .join("") +
+        "-"
+      const n =
+        (this.info.batches || []).reduce((max, b) => {
+          const tail = b.serial_no.slice(prefix.length)
+          return b.serial_no.startsWith(prefix) && /^[0-9]{1,9}$/.test(tail)
+            ? Math.max(max, Number(tail))
+            : max
+        }, 0) + 1
+      this.s = null
+      this.org = ""
+      this.batch = prefix + String(n).padStart(3, "0")
+      this.source = this.alias = this.example = ""
+      this.clearFile()
+      this.error = ""
+      this.amb = this.only = this.raw = false
       this.request = token()
       this.go(0)
     },
+    clearFile() {
+      this.file = null
+      this.$refs.file.value = ""
+    },
     async load(id, tab) {
+      this.clearFile()
+      this.example = ""
       const h = await api("history/" + id)
       this.history = h
       this.s = h.rounds[0]
@@ -169,22 +225,30 @@ Vue.createApp({
       this.focus = 0
       this.request = token()
       this.info = await api("info")
-      if(tab!==1||this.tab!==1)this.go(tab ?? this.next[0])
+      if (tab !== 1 || this.tab !== 1) this.go(tab ?? this.next[0])
       this.start = Date.now()
     },
     openBatch(id) {
       this.run(() => this.load(id))
     },
-    async send() {
+    async send(sample = false) {
+      if (!this.org.trim() || !this.batch.trim()) throw new Error("请输入提交方和业务批次号")
+      if (sample ? !this.example : !this.file) throw new Error("请先选择文件")
+
       let form = new FormData()
-      for (let k of ["org", "batch", "example", "source", "request", "method", "mode"])
+      for (let k of ["org", "batch", "source", "request", "method", "mode"])
         form.append(k, k === "mode" && !this.semantic(this.method) ? this.alias || "name" : this[k])
-      if (this.file) form.append("upload", this.file)
+      if (sample) form.append("example", this.example)
+      else form.append("upload", this.file)
       let result = await api("submit", form)
       this.file = null
       this.$refs.file.value = ""
       await this.load(result.id)
       if (result.notice) this.s.notice = result.notice
+    },
+    submitExample() {
+      this.$refs.system.close()
+      this.run(() => this.send(true))
     },
     submit() {
       this.run(() => this.send())
@@ -219,17 +283,19 @@ Vue.createApp({
       if (confirm("删除当前教学批次的所有轮次、关联模板与入库记录？"))
         this.run(async () => {
           await api("reset/" + this.s.id, {})
+          this.$refs.system.close()
           this.alias = ""
           this.s = null
-          this.fresh()
           this.info = await api("info")
+          this.fresh()
         })
     },
     probe(k) {
+      if (this.$refs.dialog.open) this.$refs.dialog.close()
       this.run(async () => {
         await this.ping()
         this.voltage = await api("voltage?method=" + k)
-        this.$refs.dialog.showModal()
+        if (!this.$refs.dialog.open) this.$refs.dialog.showModal()
       })
     },
   },
@@ -237,8 +303,7 @@ Vue.createApp({
     this.run(async () => {
       this.info = await api("info")
       await this.ping()
-      if (this.info.batches.length) await this.load(this.info.batches[0].id)
-      else if (this.info.demo) await this.send()
+      this.fresh()
     })
   },
 }).mount("#app")

@@ -1,6 +1,9 @@
 """离线 CPU 语义服务。只接受源文本，标准侧由本机固定配置产生。"""
 
 import os
+import re
+import sys
+from time import perf_counter
 
 os.environ.update(
     HF_HUB_OFFLINE="1",
@@ -81,11 +84,13 @@ class Handler(BaseHTTPRequestHandler):
                 set(c) != {"name", "desc", "examples"} for c in columns
             ):
                 raise ValueError()
+            started = perf_counter()
             vectors = encode([text(**c, mode=mode) for c in columns])
             self.respond(
                 dict(
                     scores=(vectors @ reference(revision, version, mode).T).tolist(),
                     revision=revision,
+                    inferenceMs=(perf_counter() - started) * 1000,
                 )
             )
         except Exception as err:
@@ -95,4 +100,12 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(status, flush=True)
-    HTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+    launch = sys._xoptions.get("trace_launch", "")
+    with HTTPServer(("127.0.0.1", 8765), Handler) as server:
+        if re.fullmatch("[a-f0-9]{32}", launch):
+            stop = Path("local/launcher") / (launch + ".stop")
+            server.timeout = 0.5
+            while not stop.exists():
+                server.handle_request()
+        else:
+            server.serve_forever()

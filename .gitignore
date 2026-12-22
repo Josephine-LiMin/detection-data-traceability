@@ -64,3 +64,6 @@ coverage/
 .idea/
 .vscode/
 .DS_Store
+
+# Prebuilt update payload
+/incoming/

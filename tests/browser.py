@@ -42,17 +42,25 @@ def body():
 
 
 def reset():
+    click("系统信息")
+    if not page.locator(".dev").evaluate("el=>el.open"):
+        page.locator(".dev summary").click()
     page.once("dialog", lambda d: d.accept())
     click("重置此教学批次")
     assert not wait_for(base + "/api/info")["batches"]
 
 
 def receive(file, upload=False):
+    page.get_by_placeholder("请输入检测机构名称").fill("检测中心")
     if upload:
         page.locator("input[type=file]").set_input_files("demo_seed/data/examples/" + file)
+        click("接收并预检")
     else:
-        page.locator(".grid select").first.select_option(file)
-    click("接收并预检")
+        click("系统信息")
+        if not page.locator(".dev").evaluate("el=>el.open"):
+            page.locator(".dev summary").click()
+        page.get_by_label("测试样例").select_option(file)
+        click("导入测试文件")
     assert file in body()
 
 
@@ -103,7 +111,16 @@ def run(p):
     page.set_default_timeout(6000)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(base)
-    page.wait_for_selector("footer")
+    page.get_by_text("检查模型").wait_for()
+    idle()
+    assert not wait_for(base + "/api/info")["batches"]
+    assert not page.get_by_placeholder("请输入检测机构名称").input_value()
+    assert page.get_by_role("button", name="接收并预检").is_disabled()
+    import re
+
+    assert re.fullmatch(r"JC-\d{8}-001", page.get_by_label("业务批次号").input_value())
+    assert all(x not in body() for x in ["教学", "请求号", "模拟", "A_r1", "开发测试", "H2"])
+    print("Empty start, blank organization, batch number and upload guard OK")
     check_size()
     assert "未连接" in body()
     assert page.locator("option[value=bge]").is_disabled()
@@ -124,8 +141,9 @@ def run(p):
     click("分布实验")
     for v in ["0.2782", "0.1173", "0.0000", "0.3083"]:
         assert v in body(), body()[-200:]
-    page.locator("dialog button").first.click()
+    page.locator("dialog.experiment button").first.click()
     print("T07 OK")
+    receive("A_r1.csv")
     configure("A")
     assert "UNIT_CONFLICT" in body() and "DUPLICATE" in body()
     assert page.get_by_text("批准整批入库").is_disabled()
@@ -181,6 +199,8 @@ def run(p):
     configure("A")
     old = ctx.new_page()
     old.goto(base)
+    old.locator("select[aria-label=切换批次] option").nth(1).wait_for(state="attached")
+    old.get_by_label("切换批次").select_option(index=1)
     old.wait_for_selector("footer")
     page.get_by_placeholder("退回或终止", exact=False).fill("请再次核对")
     click("退回更正")
@@ -189,6 +209,11 @@ def run(p):
     old.get_by_text("批准整批入库").click()
     assert "旧轮次" in old.locator("[role=alert]").inner_text()
     click("批准整批入库")
+    click("＋ 新建批次")
+    assert not page.get_by_placeholder("请输入检测机构名称").input_value()
+    receive("B_normal.xlsx", True)
+    configure("B")
+    assert "规则检查通过" in body()
     assert not errors and not external, (errors, external)
     print("T09 stale UI blocked, local upload OK. External requests:", len(external))
     browser.close()

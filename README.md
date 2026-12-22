@@ -2,11 +2,14 @@
 
 本科开题用的单机教学 Demo。仅使用模拟数据。无模型时仍可完成 CSV/XLSX 接收、映射、纠错、退回、重交、整批审批、原件追溯与电压分布实验。
 
+- [Windows 双击启动及保留原数据库更新](docs/windows.md)
 - [五分钟操作稿](docs/demo.md)
 - [算法、接口与数据库入门](docs/guide.md)
 - [T01–T10 实测记录与限制](docs/test-report.md)
 
 ## 在 Windows 上运行
+
+推荐从 Actions 下载 trace-windows 后双击 start-demo.bat。已有旧版时按 [增量操作说明](docs/windows.md) 使用 trace-update 和 update-demo.bat。stop-demo.bat 只管理这些脚本创建的服务。
 
 **已拿到 trace-demo.zip** 时将它完整解压到可写目录。安装 64 位 Java 21，检查 `java -version`。在有 `demo_seed` 和 `target` 的目录打开 PowerShell，运行
 
@@ -14,7 +17,7 @@
 java -jar target/trace-1.jar --spring.profiles.active=demo
 ```
 
-也可使用 `.\scripts\start.ps1`。浏览器访问 http://127.0.0.1:8080/ 。首次打开空教学库会接收 A_r1。前后端共享一个进程，关闭时按 Ctrl+C。使用预构建包演示基本流程无需 Maven、Node、Python、网络或 GPU。
+也可使用 `.\scripts\start.ps1`。浏览器访问 http://127.0.0.1:8080/ 。首次打开不会写入样例，可直接上传或从“系统信息 → 开发测试”手动导入。前后端共享一个进程，关闭时按 Ctrl+C。使用预构建包演示基本流程无需 Maven、Node、Python、网络或 GPU。
 
 **从完整源码构建** 时先安装 JDK 21、Maven 3.9.9，配置 JAVA_HOME 和 PATH。首次构建须联网下载 Maven 依赖。在仓库根目录执行
 
@@ -72,7 +75,7 @@ py -3.12 -m venv .venv
 ## 数据库与重置
 
 - 默认 demo 配置在 local/demo.mv.db 建 H2 文件库，MySQL 兼容模式。启动时自动执行 [schema.sql](src/main/resources/schema.sql)。首次启动不需要手工建表。
-- 页面底部“重置此教学批次”需确认，只允许 H2 中所有轮次均来自内置样例的单个批次，连带删除该批次原件、模板、别名、日志、凭证和正式数据。其它批次的快照保留。外部上传无此入口。要干净地重演，停服后把整个 local 文件夹改名备份。新建批次不会绕过同一提交方下的业务键唯一性。
+- “系统信息 → 开发测试 → 重置此教学批次”需确认，只允许 H2 中所有轮次均来自内置样例的单个批次，连带删除该批次原件、模板、别名、日志、凭证和正式数据。其它批次的快照保留。外部上传无此入口。要干净地重演，停服后把整个 local 文件夹改名备份。新建批次不会绕过同一提交方下的业务键唯一性。
 - 可选 MySQL 8 使用隔离空库，先执行 `CREATE DATABASE trace_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;`。为该库配置最小建表及读写权限的专用用户。在当前进程环境中设置 DB_URL（例如 jdbc:mysql://127.0.0.1:3306/trace_demo）、DB_USER、DB_PASSWORD。使用 `java -jar target/trace-1.jar --spring.profiles.active=mysql`。该配置不自动导入 A_r1，无重置入口。MySQL 尚未实测，切勿连接真实业务库。
 - 模拟角色切换仅用于展示。没有登录认证、后端角色授权、数据脱敏、审计防篡改、跨机构权限隔离或撤销流程。仅限本机教学，禁止上传真实敏感资料。
 

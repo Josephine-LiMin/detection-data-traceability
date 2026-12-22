@@ -20,7 +20,29 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api")
 public class App {
   public static void main(String[] args) {
-    SpringApplication.run(App.class, args);
+    var context = SpringApplication.run(App.class, args);
+    // 本地启动器通过本次启动专属的文件请求正常关闭连接池，不开放远程关机接口。
+    String launch = System.getProperty("trace.launch");
+    if (launch != null && launch.matches("[a-f0-9]{32}")) {
+      Path stop = Path.of("local", "launcher", launch + ".stop");
+      Thread.ofPlatform()
+          .daemon()
+          .name("launcher-stop")
+          .start(
+              () -> {
+                try {
+                  while (context.isActive()) {
+                    if (Files.exists(stop)) {
+                      context.close();
+                      return;
+                    }
+                    Thread.sleep(500);
+                  }
+                } catch (InterruptedException e) {
+                  Thread.currentThread().interrupt();
+                }
+              });
+    }
   }
 
   final JdbcTemplate db;

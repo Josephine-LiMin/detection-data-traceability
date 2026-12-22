@@ -1,4 +1,5 @@
 from pathlib import Path
+from hashlib import sha256
 import tempfile, zipfile, subprocess, time, urllib.request, json, socket
 
 with socket.socket() as sock:
@@ -8,9 +9,19 @@ with tempfile.TemporaryDirectory() as d:
     with zipfile.ZipFile("target/trace-demo.zip") as z:
         assert not any("evaluation" in n or "mv.db" in n for n in z.namelist())
         z.extractall(d)
+    with zipfile.ZipFile("target/trace-update.zip") as z:
+        assert not any(
+            n.startswith(("local/", "models/", ".venv/", "target/")) for n in z.namelist()
+        )
+        assert (
+            sha256(z.read("incoming/trace-1.jar")).hexdigest()
+            == z.read("incoming/trace-1.jar.sha256").decode()
+        )
+        assert z.read("incoming/trace-1.jar") == Path(d, "target/trace-1.jar").read_bytes()
     for restart in range(2):
+        token = "a" * 31 + str(restart)
         proc = subprocess.Popen(
-            ["java", "-jar", "target/trace-1.jar", "--server.port=8097"],
+            ["java", "-Dtrace.launch=" + token, "-jar", "target/trace-1.jar", "--server.port=8097"],
             cwd=d,
             stdout=subprocess.DEVNULL,
         )
@@ -47,5 +58,12 @@ with tempfile.TemporaryDirectory() as d:
                 )
                 print("H2 file retained execution and original after restart")
         finally:
-            proc.terminate()
-            proc.wait()
+            stop = Path(d, "local/launcher", token + ".stop")
+            stop.parent.mkdir(parents=True, exist_ok=True)
+            stop.touch()
+            try:
+                assert proc.wait(timeout=25) == 0
+            except subprocess.TimeoutExpired:
+                proc.terminate()
+                proc.wait()
+                raise
