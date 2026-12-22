@@ -1,0 +1,72 @@
+[
+  {
+    "position": 1,
+    "header": "承检方",
+    "description": "试验承担机构"
+  },
+  {
+    "position": 2,
+    "header": "检验报告号",
+    "description": "检测文书号码"
+  },
+  {
+    "position": 3,
+    "header": "试样号",
+    "description": "送测物编码"
+  },
+  {
+    "position": 4,
+    "header": "制造商",
+    "description": "制造该设备的厂商"
+  },
+  {
+    "position": 5,
+    "header": "设备型号",
+    "description": "受检机型"
+  },
+  {
+    "position": 6,
+    "header": "测试项",
+    "description": "被测物理量"
+  },
+  {
+    "position": 7,
+    "header": "标称值",
+    "description": "标注的设计量"
+  },
+  {
+    "position": 8,
+    "header": "测量结果",
+    "description": "测试获取的数值"
+  },
+  {
+    "position": 9,
+    "header": "单位",
+    "description": "读数使用的符号"
+  },
+  {
+    "position": 10,
+    "header": "到样日",
+    "description": "收到实物时间"
+  },
+  {
+    "position": 11,
+    "header": "试验日期",
+    "description": "实际测量日"
+  },
+  {
+    "position": 12,
+    "header": "出具日期",
+    "description": "报告发放日"
+  },
+  {
+    "position": 13,
+    "header": "排班组别",
+    "description": "轮班组名"
+  },
+  {
+    "position": 14,
+    "header": "归档柜号",
+    "description": "柜子号码"
+  }
+]

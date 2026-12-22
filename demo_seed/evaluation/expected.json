@@ -1,0 +1,37 @@
+{
+  "A_r1": [
+    "UNIT_CONFLICT L2",
+    "DUPLICATE row 6 vs 3"
+  ],
+  "A_r2": [
+    "UNIT_CONFLICT L2"
+  ],
+  "A_r3": [],
+  "A_format": [
+    "NORMALIZE K2 35.7",
+    "NORMALIZE L2 V",
+    "NORMALIZE L3 A"
+  ],
+  "A_normal": [],
+  "B_normal": [],
+  "C_normal": [
+    "equal_to_A_normal_after_mapping"
+  ],
+  "D_normal": [
+    "column4_lab",
+    "column11_unit",
+    "column12_and_13_NONE"
+  ],
+  "A_B_cases": {
+    "missing": "REQUIRED",
+    "type": "INVALID_DECIMAL",
+    "range": "OUT_OF_RANGE",
+    "date": "INVALID_DATE",
+    "unit": "UNIT_CONFLICT",
+    "duplicate": "DUPLICATE",
+    "inconsistent": [
+      "DATE_ORDER",
+      "REPORT_CONFLICT"
+    ]
+  }
+}

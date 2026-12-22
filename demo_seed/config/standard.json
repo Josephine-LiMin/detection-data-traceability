@@ -1,0 +1,86 @@
+[
+  {
+    "id": "report_no",
+    "name": "报告编号",
+    "description": "检测报告的唯一标识",
+    "example": "R-100",
+    "type": "text"
+  },
+  {
+    "id": "sample_no",
+    "name": "样品编号",
+    "description": "受检实物的标识",
+    "example": "S-07",
+    "type": "text"
+  },
+  {
+    "id": "model",
+    "name": "设备型号",
+    "description": "受检产品的规格型号",
+    "example": "MX-2",
+    "type": "text"
+  },
+  {
+    "id": "maker",
+    "name": "生产单位",
+    "description": "制造样品的企业名称",
+    "example": "模拟工厂甲",
+    "type": "text"
+  },
+  {
+    "id": "lab",
+    "name": "检测单位",
+    "description": "实施试验的机构名称",
+    "example": "模拟试验室甲",
+    "type": "text"
+  },
+  {
+    "id": "received",
+    "name": "收样日期",
+    "description": "检验机构收到样品的日期",
+    "example": "2026-04-10",
+    "type": "date"
+  },
+  {
+    "id": "tested",
+    "name": "检测日期",
+    "description": "实际进行试验的日期",
+    "example": "2026-04-11",
+    "type": "date"
+  },
+  {
+    "id": "issued",
+    "name": "签发日期",
+    "description": "报告正式出具日期",
+    "example": "2026-04-12",
+    "type": "date"
+  },
+  {
+    "id": "item",
+    "name": "检测项目",
+    "description": "本行测量的物理量",
+    "example": "电压",
+    "type": "text"
+  },
+  {
+    "id": "rated",
+    "name": "额定值",
+    "description": "产品铭牌标称数值",
+    "example": "36",
+    "type": "decimal"
+  },
+  {
+    "id": "measured",
+    "name": "实测值",
+    "description": "本次仪器读数",
+    "example": "35.8",
+    "type": "decimal"
+  },
+  {
+    "id": "unit",
+    "name": "计量单位",
+    "description": "数值所用的量纲单位符号",
+    "example": "V",
+    "type": "text"
+  }
+]

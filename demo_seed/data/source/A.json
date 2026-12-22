@@ -1,0 +1,72 @@
+[
+  {
+    "position": 1,
+    "header": "报告编号",
+    "description": "报告标识"
+  },
+  {
+    "position": 2,
+    "header": "样品编号",
+    "description": "受检样品代码"
+  },
+  {
+    "position": 3,
+    "header": "产品型号",
+    "description": "样机规格"
+  },
+  {
+    "position": 4,
+    "header": "生产单位",
+    "description": "样机制造单位"
+  },
+  {
+    "position": 5,
+    "header": "检测单位",
+    "description": "实施测试的实验室"
+  },
+  {
+    "position": 6,
+    "header": "收样日期",
+    "description": "样品接收日"
+  },
+  {
+    "position": 7,
+    "header": "检测日期",
+    "description": "测试日"
+  },
+  {
+    "position": 8,
+    "header": "签发日期",
+    "description": "报告批准日期"
+  },
+  {
+    "position": 9,
+    "header": "检测项目",
+    "description": "测量参数"
+  },
+  {
+    "position": 10,
+    "header": "额定值",
+    "description": "铭牌标注值"
+  },
+  {
+    "position": 11,
+    "header": "实测值",
+    "description": "仪表实测"
+  },
+  {
+    "position": 12,
+    "header": "计量单位",
+    "description": "值的单位"
+  },
+  {
+    "position": 13,
+    "header": "经办分机",
+    "description": "联系电话分机"
+  },
+  {
+    "position": 14,
+    "header": "纸档位置",
+    "description": "纸质文件存放点"
+  }
+]

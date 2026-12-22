@@ -1,0 +1,72 @@
+[
+  {
+    "position": 1,
+    "header": "报告编号",
+    "gold": "report_no"
+  },
+  {
+    "position": 2,
+    "header": "样品编号",
+    "gold": "sample_no"
+  },
+  {
+    "position": 3,
+    "header": "产品型号",
+    "gold": "model"
+  },
+  {
+    "position": 4,
+    "header": "生产单位",
+    "gold": "maker"
+  },
+  {
+    "position": 5,
+    "header": "检测单位",
+    "gold": "lab"
+  },
+  {
+    "position": 6,
+    "header": "收样日期",
+    "gold": "received"
+  },
+  {
+    "position": 7,
+    "header": "检测日期",
+    "gold": "tested"
+  },
+  {
+    "position": 8,
+    "header": "签发日期",
+    "gold": "issued"
+  },
+  {
+    "position": 9,
+    "header": "检测项目",
+    "gold": "item"
+  },
+  {
+    "position": 10,
+    "header": "额定值",
+    "gold": "rated"
+  },
+  {
+    "position": 11,
+    "header": "实测值",
+    "gold": "measured"
+  },
+  {
+    "position": 12,
+    "header": "计量单位",
+    "gold": "unit"
+  },
+  {
+    "position": 13,
+    "header": "经办分机",
+    "gold": "NONE"
+  },
+  {
+    "position": 14,
+    "header": "纸档位置",
+    "gold": "NONE"
+  }
+]

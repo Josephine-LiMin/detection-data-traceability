@@ -1,0 +1,56 @@
+{
+  "version": "R1",
+  "required": [
+    "report_no",
+    "sample_no",
+    "model",
+    "maker",
+    "lab",
+    "received",
+    "tested",
+    "issued",
+    "item",
+    "rated",
+    "measured",
+    "unit"
+  ],
+  "dateFormat": "yyyy-MM-dd",
+  "units": {
+    "电压": "V",
+    "电流": "A"
+  },
+  "inclusiveRange": {
+    "rated": [
+      0,
+      1000
+    ],
+    "measured": [
+      0,
+      1000
+    ]
+  },
+  "uniqueWithinOrg": [
+    "report_no",
+    "sample_no",
+    "item"
+  ],
+  "sameWithinReport": [
+    "lab",
+    "issued"
+  ],
+  "dateOrder": [
+    "received",
+    "tested",
+    "issued"
+  ],
+  "note": "纯教学约束，统一字段均必填。不判定真实产品是否合格。",
+  "aliases": {
+    "安培": "A",
+    "伏特": "V"
+  },
+  "normalize": [
+    "trim numeric and unit cells",
+    "fullwidth decimal digits and decimal point to ASCII in numeric fields",
+    "unit alias lookup, case sensitive"
+  ]
+}

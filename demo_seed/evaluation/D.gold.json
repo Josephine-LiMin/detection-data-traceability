@@ -1,0 +1,72 @@
+[
+  {
+    "position": 1,
+    "header": "设备规格",
+    "gold": "model"
+  },
+  {
+    "position": 2,
+    "header": "报告日期",
+    "gold": "issued"
+  },
+  {
+    "position": 3,
+    "header": "生产企业",
+    "gold": "maker"
+  },
+  {
+    "position": 4,
+    "header": "单位",
+    "gold": "lab"
+  },
+  {
+    "position": 5,
+    "header": "接样日期",
+    "gold": "received"
+  },
+  {
+    "position": 6,
+    "header": "样件编号",
+    "gold": "sample_no"
+  },
+  {
+    "position": 7,
+    "header": "报告号",
+    "gold": "report_no"
+  },
+  {
+    "position": 8,
+    "header": "检测时间",
+    "gold": "tested"
+  },
+  {
+    "position": 9,
+    "header": "额定参数",
+    "gold": "rated"
+  },
+  {
+    "position": 10,
+    "header": "检测参数",
+    "gold": "item"
+  },
+  {
+    "position": 11,
+    "header": "单位符号",
+    "gold": "unit"
+  },
+  {
+    "position": 12,
+    "header": "快递单号",
+    "gold": "NONE"
+  },
+  {
+    "position": 13,
+    "header": "内部工位",
+    "gold": "NONE"
+  },
+  {
+    "position": 14,
+    "header": "现场读值",
+    "gold": "measured"
+  }
+]

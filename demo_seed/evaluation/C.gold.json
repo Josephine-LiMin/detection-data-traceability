@@ -1,0 +1,72 @@
+[
+  {
+    "position": 1,
+    "header": "样本代码",
+    "gold": "sample_no"
+  },
+  {
+    "position": 2,
+    "header": "型号规格",
+    "gold": "model"
+  },
+  {
+    "position": 3,
+    "header": "报告标识",
+    "gold": "report_no"
+  },
+  {
+    "position": 4,
+    "header": "检验项",
+    "gold": "item"
+  },
+  {
+    "position": 5,
+    "header": "量值单位",
+    "gold": "unit"
+  },
+  {
+    "position": 6,
+    "header": "实测读数",
+    "gold": "measured"
+  },
+  {
+    "position": 7,
+    "header": "铭牌值",
+    "gold": "rated"
+  },
+  {
+    "position": 8,
+    "header": "执检机构",
+    "gold": "lab"
+  },
+  {
+    "position": 9,
+    "header": "制造企业",
+    "gold": "maker"
+  },
+  {
+    "position": 10,
+    "header": "报告发出日",
+    "gold": "issued"
+  },
+  {
+    "position": 11,
+    "header": "施测日期",
+    "gold": "tested"
+  },
+  {
+    "position": 12,
+    "header": "样品到达日",
+    "gold": "received"
+  },
+  {
+    "position": 13,
+    "header": "内部分机",
+    "gold": "NONE"
+  },
+  {
+    "position": 14,
+    "header": "存放位置",
+    "gold": "NONE"
+  }
+]

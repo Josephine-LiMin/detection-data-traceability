@@ -1,0 +1,72 @@
+[
+  {
+    "position": 1,
+    "header": "承检方",
+    "gold": "lab"
+  },
+  {
+    "position": 2,
+    "header": "检验报告号",
+    "gold": "report_no"
+  },
+  {
+    "position": 3,
+    "header": "试样号",
+    "gold": "sample_no"
+  },
+  {
+    "position": 4,
+    "header": "制造商",
+    "gold": "maker"
+  },
+  {
+    "position": 5,
+    "header": "设备型号",
+    "gold": "model"
+  },
+  {
+    "position": 6,
+    "header": "测试项",
+    "gold": "item"
+  },
+  {
+    "position": 7,
+    "header": "标称值",
+    "gold": "rated"
+  },
+  {
+    "position": 8,
+    "header": "测量结果",
+    "gold": "measured"
+  },
+  {
+    "position": 9,
+    "header": "单位",
+    "gold": "unit"
+  },
+  {
+    "position": 10,
+    "header": "到样日",
+    "gold": "received"
+  },
+  {
+    "position": 11,
+    "header": "试验日期",
+    "gold": "tested"
+  },
+  {
+    "position": 12,
+    "header": "出具日期",
+    "gold": "issued"
+  },
+  {
+    "position": 13,
+    "header": "排班组别",
+    "gold": "NONE"
+  },
+  {
+    "position": 14,
+    "header": "归档柜号",
+    "gold": "NONE"
+  }
+]
