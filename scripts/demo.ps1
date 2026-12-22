@@ -14,10 +14,10 @@ $weights = Join-Path $root 'models\bge-small-zh-v1.5'
 function Test-Endpoint([string]$kind) {
     try {
         if ($kind -eq 'java') {
-            $data = Invoke-RestMethod -Uri ($homepage+'api/info') -TimeoutSec 3
+            $data = Invoke-RestMethod -UseBasicParsing -Uri ($homepage+'api/info') -TimeoutSec 3
             return ($data.demo -eq $true -and $data.fields.Count -eq 12 -and $data.fields[0].id -eq 'report_no' -and $null -ne $data.batches)
         }
-        $data = Invoke-RestMethod -Uri 'http://127.0.0.1:8765/health' -TimeoutSec 4
+        $data = Invoke-RestMethod -UseBasicParsing -Uri 'http://127.0.0.1:8765/health' -TimeoutSec 4
         return ($data.ok -eq $true -and $data.reason -match 'BGE-small-zh-v1.5' -and $data.revision)
     } catch { return $false }
 }
@@ -37,7 +37,8 @@ function Get-Java21 {
         $bin = (Get-Command java.exe -ErrorAction SilentlyContinue).Source
         if (!$bin) { throw '未找到 Java，请安装 JDK 21 并设置 JAVA_HOME。' }
     }
-    if ((& $bin --version | Select-Object -First 1) -notmatch '^(openjdk|java) 21(\.| |$)') {
+    $version = & $bin --version
+    if ($LASTEXITCODE -ne 0 -or ($version | Select-Object -First 1) -notmatch '^(openjdk|java) 21(\.| |$)') {
         throw '需要 Java 21，请检查 JAVA_HOME 和 PATH。'
     }
     return $bin
@@ -196,6 +197,7 @@ try {
         if (!$NoBrowser) { Start-Process $homepage }
     }
 } catch {
+    if ($NoBrowser) { throw }
     Write-Host "操作失败：$($_.Exception.Message)" -ForegroundColor Red
     exit 1
 } finally {
