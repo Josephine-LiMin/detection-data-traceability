@@ -1,0 +1,34 @@
+CREATE TABLE IF NOT EXISTS batches (
+ id VARCHAR(64) PRIMARY KEY, org VARCHAR(80) NOT NULL, serial_no VARCHAR(80) NOT NULL,
+ current_round INT NOT NULL, state VARCHAR(32) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS submissions (
+ batch_id VARCHAR(64) NOT NULL, seq INT, request_id VARCHAR(80) NOT NULL,
+ fingerprint VARCHAR(64) NOT NULL, original LONGBLOB NOT NULL, snapshot LONGTEXT NOT NULL,
+ PRIMARY KEY(batch_id,seq), UNIQUE(batch_id,request_id), FOREIGN KEY(batch_id) REFERENCES batches(id)
+);
+CREATE TABLE IF NOT EXISTS templates (
+ version_id VARCHAR(40) PRIMARY KEY, signature VARCHAR(64) NOT NULL,
+ origin VARCHAR(64) NOT NULL, seq INT NOT NULL, mapping LONGTEXT NOT NULL,
+ created TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6)
+);
+CREATE TABLE IF NOT EXISTS events (
+ event_id BIGINT AUTO_INCREMENT PRIMARY KEY, batch_id VARCHAR(64) NOT NULL,
+ seq INT NOT NULL, op VARCHAR(32) NOT NULL, detail LONGTEXT NOT NULL,
+ created TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6)
+);
+CREATE TABLE IF NOT EXISTS receipts (
+ batch_id VARCHAR(64) PRIMARY KEY, seq INT NOT NULL, execution VARCHAR(40) NOT NULL,
+ reviewer VARCHAR(80) NOT NULL, created TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6),
+ FOREIGN KEY(batch_id,seq) REFERENCES submissions(batch_id,seq)
+);
+CREATE TABLE IF NOT EXISTS official (
+ business_id VARCHAR(64) PRIMARY KEY, batch_id VARCHAR(64) NOT NULL,
+ source_row INT NOT NULL, payload LONGTEXT NOT NULL,
+ FOREIGN KEY(batch_id) REFERENCES receipts(batch_id), UNIQUE(batch_id,source_row)
+);
+CREATE TABLE IF NOT EXISTS alias_versions (
+ version_id VARCHAR(40) PRIMARY KEY, origin VARCHAR(64) NOT NULL,
+ source_code VARCHAR(1) NOT NULL, aliases LONGTEXT NOT NULL,
+ FOREIGN KEY(version_id) REFERENCES templates(version_id)
+);

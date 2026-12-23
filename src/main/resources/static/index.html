@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>溯检 · 检测数据管理系统</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="/webjars/vue/3.5.13/dist/vue.global.prod.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div id="app" v-cloak>
+      <header>
+        <div class="bar">
+          <svg width="38" height="38" viewBox="0 0 40 40">
+            <rect width="40" height="40" rx="12" fill="#087d71" />
+            <path
+              d="M10 12H30M10 20H18M10 28H15M20 26L24 30L32 19"
+              fill="none"
+              stroke="white"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+          </svg>
+          <strong>溯检</strong><span class="hide">检测数据管理系统</span><i></i
+          ><button class="link" @click="$refs.system.showModal()">系统信息</button>
+          <button class="light" @click="probe('')">分布实验</button>
+          <select aria-label="角色" v-model="role">
+            <option v-for="r in roles" :value="r">{{ r }}</option>
+          </select>
+        </div>
+      </header>
+      <main>
+        <div class="bar">
+          <h1>{{ s?.batch || "新建检测批次" }}</h1>
+          <small v-if="s">{{ states[s.state] }}</small
+          ><i></i>
+          <select aria-label="切换批次" :value="s?.id || ''" @change="openBatch($event.target.value)">
+            <option value="" disabled>历史批次</option>
+            <option v-for="b in info.batches" :value="b.id">{{ b.org }} / {{ b.serial_no }}</option>
+          </select>
+          <button @click="fresh">＋ 新建批次</button>
+        </div>
+        <div v-if="s" class="summary">
+          <div
+            v-for="(v, k) in {
+              当前轮次: String(s.seq).padStart(2, '0'),
+              规范化: c.changes.length,
+              阻断项: c.issues.length,
+              已入库: history.records.length,
+            }"
+          >
+            <span>{{ k }}</span
+            ><b :class="{ red: k === '阻断项' && v }">{{ v }}</b>
+          </div>
+          <div>
+            <span
+              >{{ s.org }} · {{ s.file }}
+              <template v-if="c.missing.length"> · 缺映射 {{ c.missing.length }}</template></span
+            ><button @click="go(next[0])">{{ next[1] }} →</button>
+          </div>
+        </div>
+        <p v-if="s?.notice">{{ s.notice }}</p>
+        <nav>
+          <button
+            v-for="(n, i) in steps"
+            :class="{ active: tab === i }"
+            :disabled="!s && i > 0"
+            @click="go(i)"
+          >
+            0{{ i + 1 }}　{{ n }}
+          </button>
+        </nav>
+        <div v-if="error" class="warning" role="alert">
+          {{ error }} <button class="light" @click="error = ''">关闭</button>
+        </div>
+        <div v-if="busy" class="busy">正在处理…</div>
+        <section v-show="tab === 0">
+          <div class="bar">
+            <h2>批次信息</h2>
+            <i></i><span v-if="s?.state === 'RETURNED'">沿用原批次，上传更正后的完整文件</span>
+          </div>
+          <div class="grid">
+            <label>提交方<input v-model.trim="org" maxlength="80" placeholder="请输入检测机构名称" /></label>
+            <label>业务批次号<input v-model.trim="batch" maxlength="80" /></label>
+            <label
+              >来源模板<select v-model="source">
+                <option value="">通用模板（仅使用文件内容）</option>
+                <option v-for="x in 'ABCD'" :value="x">模板 {{ x }} · 校验表头</option>
+              </select></label
+            >
+          </div>
+          <label class="upload">
+            <input ref="file" type="file" accept=".csv,.xlsx" @change="file = $event.target.files[0]" />
+            <svg
+              width="36"
+              height="36"
+              viewBox="0 0 36 36"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M18 24V5M11 12l7-7 7 7M5 21v8h26v-8" />
+            </svg>
+            <div>
+              <b>{{ file?.name || "上传检测数据文件" }}</b>
+              <p>UTF-8 CSV 或单工作表 XLSX · 最大 3 MB · 2000 行 × 64 列</p>
+            </div>
+            <i></i><span>{{ file ? "重新选择" : "选择文件" }}</span>
+          </label>
+        </section>
+        <section v-show="tab === 0 || tab === 1">
+          <div class="bar">
+            <h2>字段匹配策略</h2>
+            <i></i><span>{{ health.reason }}</span
+            ><button class="light" @click="run(ping)">检查模型</button>
+          </div>
+          <div class="bar">
+            <select aria-label="方法" v-model="method">
+              <option v-for="(n, k) in methods" :value="k" :disabled="semantic(k) && !health.ok">
+                {{ n }}
+              </option>
+            </select>
+            <select v-if="!semantic(method)" aria-label="开发别名" v-model="alias">
+              <option value="">仅标准名</option>
+              <option v-for="a in info.aliases" :value="'alias-' + a.version_id">
+                {{ a.source_code }} 别名 · {{ a.version_id.slice(0, 8) }}
+              </option>
+            </select>
+            <select v-else aria-label="语义输入" v-model="mode" :disabled="!semantic(method)">
+              <option value="name">列名</option>
+              <option value="desc">列名 + 说明</option>
+              <option value="examples">列名 + 示例</option>
+              <option value="all">列名 + 说明 + 示例</option>
+            </select>
+            <i></i>
+            <button
+              v-if="tab === 0"
+              @click="submit"
+              :disabled="!file || !org || !batch || busy || role !== roles[0]"
+            >
+              接收并预检
+            </button>
+            <button v-if="tab === 1" :disabled="!editable" @click="act('predict')">重新推荐并替换映射</button>
+          </div>
+        </section>
+        <template v-if="s">
+          <section v-if="tab === 1">
+            <div class="bar">
+              <h2>核对标准字段</h2>
+              <small>自动推荐 {{ autoCount }} / {{ s.mapping.length }}</small
+              ><small class="warn">需人工处理 {{ pending }}</small
+              ><i></i>
+              <label><input type="checkbox" v-model="amb" /> 仅看待处理</label>
+              <button @click="act('confirm')" :disabled="!editable || !!c.missing.length">整套确认</button>
+            </div>
+            <div class="result">
+              <b>本次结果　{{ methods[s.prediction.method] }}</b>
+              <span v-if="semantic(s.prediction.method)" :title="s.prediction.revision"
+                >BGE-small-zh-v1.5 · CPU　{{ s.prediction.revision.slice(0, 8) }}</span
+              >
+              <span v-if="s.prediction.inferenceMs != null"
+                >模型推理 {{ s.prediction.inferenceMs.toFixed(1) }} ms</span
+              >
+              <span>匹配总耗时 {{ s.prediction.ms }} ms</span>
+            </div>
+            <p>相似度越高越接近。整套确认时，未选中的额外列将标记为无对应。</p>
+            <p v-if="c.missing.length" class="red">缺少必填映射　{{ c.missing.map(name).join("、") }}</p>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>列</th>
+                    <th>源字段 / 示例</th>
+                    <th>状态</th>
+                    <th>标准字段</th>
+                    <th>候选与相似度</th>
+                    <th>依据</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(col, i) in s.prediction.columns" v-show="!amb || needsReview(i)">
+                    <td>{{ i + 1 }}</td>
+                    <td>
+                      <b>{{ s.sheet.headers[i] }}</b>
+                      <p>{{ s.sheet.rows[0][i] }} {{ s.sheet.descriptions[i] }}</p>
+                    </td>
+                    <td>
+                      <small :class="{ warn: needsReview(i) }">{{ status(i) }}</small>
+                    </td>
+                    <td>
+                      <select
+                        :aria-label="'列' + (i + 1)"
+                        :value="s.mapping[i]"
+                        :class="{ warn: !s.mapping[i] }"
+                        :disabled="!editable"
+                        @change="edit(i, $event)"
+                      >
+                        <option value="">{{ needsReview(i) ? "请选择或留空" : "无对应" }}</option>
+                        <option
+                          v-for="f in info.fields"
+                          :value="f.id"
+                          :disabled="s.mapping.includes(f.id) && s.mapping[i] !== f.id"
+                        >
+                          {{ f.name }}
+                        </option>
+                      </select>
+                    </td>
+                    <td>
+                      <span class="chip" v-for="t in col.top"
+                        >{{ name(t.id) }} {{ t.score.toFixed(4) }}
+                        <template v-if="t.fusion != null"
+                          >W1 {{ t.distance.toFixed(4) }} → {{ t.fusion.toFixed(3) }}</template
+                        ></span
+                      >
+                    </td>
+                    <td>
+                      {{ basis(col) }}
+                      <div>{{ col.note }}</div>
+                      <p v-if="s.prediction.method === 'hybrid'">
+                        {{ col.triggered ? "触发" : "跳过" }} · 源 {{ col.sourceCount }} / 参考
+                        {{ col.refCount }}
+                      </p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section v-if="tab === 2">
+            <div class="bar">
+              <h2>质量检查 · {{ c.rule }}</h2>
+              <small>{{ s.sheet.name }}</small
+              ><i></i><button class="light" @click="go(1)">复核映射</button>
+            </div>
+            <p class="red" v-if="c.missing.length">待补选 {{ c.missing.map(name).join("、") }}</p>
+            <div class="scroll" v-if="c.issues.length">
+              <table>
+                <thead>
+                  <tr>
+                    <th>选取</th>
+                    <th>位置</th>
+                    <th>原值</th>
+                    <th>阻断原因</th>
+                    <th>建议</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(x, i) in c.issues">
+                    <td><input type="checkbox" :value="i" v-model="selected" /></td>
+                    <td>{{ x.cell }} {{ name(x.field) }}</td>
+                    <td class="raw">{{ x.raw || "空" }}</td>
+                    <td class="red">
+                      {{ x.code }} · {{ x.reason }} {{ x.related ? "关联行 " + x.related : "" }}
+                    </td>
+                    <td>{{ x.suggestion }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-else-if="!c.missing.length">✓ 规则检查通过</p>
+            <p v-for="x in c.changes">
+              {{ x.cell }}　<code class="raw">「{{ x.raw }}」</code> → <b>{{ x.value }}</b
+              >　{{ x.rule }}
+            </p>
+            <p v-for="line in c.delta">{{ line }}</p>
+            <div v-if="active">
+              <input v-model="comment" placeholder="退回或终止时填写意见，勾选仅用于标记重点" />
+              <div class="bar actions">
+                <button class="light red" :disabled="!review" @click="terminate">拒绝并终止</button
+                ><button class="light" :disabled="!review" @click="act('return')">退回更正</button><i></i>
+                <button
+                  :disabled="!review || s.state !== 'READY' || !!c.issues.length || !!c.missing.length"
+                  @click="act('approve')"
+                >
+                  批准整批入库
+                </button>
+              </div>
+            </div>
+            <div v-else>{{ states[s.state] }} · {{ lastComment }}</div>
+          </section>
+          <section v-if="tab === 3">
+            <h2>正式明细 · {{ history.records.length }} 条</h2>
+            <p v-for="r in history.receipts">
+              凭证 {{ r.batch_id.slice(0, 12) }} · {{ r.reviewer }} · {{ r.created }}
+            </p>
+            <div class="scroll">
+              <table>
+                <tbody>
+                  <tr v-for="r in history.records">
+                    <td>
+                      <button class="light" @click="focus = r.source_row">
+                        追溯第 {{ r.source_row }} 行
+                      </button>
+                    </td>
+                    <td v-for="v in JSON.parse(r.payload)">{{ v }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <article v-for="x in history.rounds">
+              <h3>
+                第 {{ x.seq }} 轮 · {{ states[x.state] }}　<a
+                  :href="'/api/original/' + x.id + '/' + x.seq"
+                  :download="x.file"
+                  >{{ x.file }} ↓</a
+                >
+              </h3>
+              <p>
+                {{ x.submitter }} · {{ x.time }} · {{ x.sheet.name }} ·
+                {{ x.check.rule }}
+              </p>
+              <p>
+                映射 {{ x.version || "草稿" }} · 执行 {{ x.execution }} · {{ methods[x.prediction.method] }}
+                {{ x.prediction.mode }} {{ x.prediction.revision }}
+              </p>
+              <p v-for="e in x.check.issues">{{ e.cell }} {{ e.code }} {{ e.raw }}</p>
+              <p v-for="v in x.check.changes">{{ v.cell }} 「{{ v.raw }}」 → {{ v.value }} {{ v.rule }}</p>
+              <div class="scroll" v-if="focus && x.seq === s.seq">
+                <table>
+                  <tbody>
+                    <tr v-for="(h, j) in x.sheet.headers">
+                      <td>{{ j + 1 }} · {{ h }}</td>
+                      <td class="raw">{{ x.sheet.rows[focus - 2][j] }}</td>
+                      <td>{{ name(x.mapping[j]) }}</td>
+                      <td>{{ x.check.entries.find((r) => r.row === focus).values[x.mapping[j]] }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <details>
+                <summary>整套映射与处理日志</summary>
+                <p v-for="(h, j) in x.sheet.headers">{{ j + 1 }} {{ h }} → {{ name(x.mapping[j]) }}</p>
+                <p v-for="e in history.events.filter((e) => e.seq === x.seq)">
+                  {{ e.created }} · {{ e.op }} · {{ e.detail }}
+                </p>
+              </details>
+            </article>
+          </section>
+          <section v-if="tab === 2 || tab === 1">
+            <div class="bar">
+              <h2>数据预览</h2>
+              <i></i><label><input type="checkbox" v-model="only" /> 仅看问题</label
+              ><label><input type="checkbox" v-model="raw" /> 查看原值</label>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>源行</th>
+                    <th v-for="h in raw ? s.sheet.headers : info.fields.map((x) => x.name)">{{ h }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(row, j) in preview" v-show="!only || problem(row.num)">
+                    <td>{{ row.num }}</td>
+                    <td class="raw" v-for="v in row.data">{{ v }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <footer>{{ stats }}</footer>
+        </template>
+      </main>
+      <dialog ref="system">
+        <div class="bar">
+          <h2>系统信息</h2>
+          <i></i><button class="light" @click="$refs.system.close()">关闭</button>
+        </div>
+        <p>数据库　{{ info.demo ? "H2" : "MySQL" }}</p>
+        <p>当前为模拟角色，切换步骤时会自动切换身份。未启用正式身份认证。</p>
+        <p>模型服务　{{ health.reason }}</p>
+        <details v-if="info.demo" class="dev">
+          <summary>开发测试</summary>
+          <p>请先在批次接收页填写提交方和批次号。测试文件只通过下方按钮导入。</p>
+          <div class="bar">
+            <select aria-label="测试样例" v-model="example">
+              <option value="">选择样例</option>
+              <option v-for="x in info.examples">{{ x }}</option>
+            </select>
+            <button
+              @click="submitExample"
+              :disabled="tab !== 0 || role !== roles[0] || !org || !batch || !example || busy"
+            >
+              导入测试文件
+            </button>
+            <button class="light red" v-if="s && history.rounds.every((x) => x.builtIn)" @click="reset">
+              重置此教学批次
+            </button>
+          </div>
+        </details>
+      </dialog>
+      <dialog ref="dialog" class="experiment">
+        <div class="bar">
+          <h2>一维分布实验</h2>
+          <i></i><button class="light" @click="$refs.dialog.close()">关闭</button>
+        </div>
+        <p>
+          同档位电压 · V　匿名样本 {{ voltage.samples }} / 参考 {{ voltage.references }}　W1 越小，分布越近
+        </p>
+        <div class="bar">
+          <button v-for="k in ['', 'bge', 'hybrid']" :disabled="k && !health.ok" @click="probe(k)">
+            {{ methods[k] || "仅看距离" }}
+          </button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>源列</th>
+              <th>额定值</th>
+              <th>实测值</th>
+              <th>距离最近</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in voltage.rows">
+              <td>{{ r.name }}</td>
+              <td>{{ r.rated.toFixed(4) }}</td>
+              <td>{{ r.measured.toFixed(4) }}</td>
+              <td>{{ r.measured > r.rated ? "额定值" : "实测值" }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <template v-if="voltage.prediction?.columns">
+          <p>
+            实际算法 {{ methods[voltage.prediction.method] }} · {{ voltage.prediction.ms }} ms ·
+            BGE-small-zh-v1.5
+          </p>
+          <p>
+            仅当前两项为额定值和实测值、语义分差 ≤ {{ voltage.gap }}、同设备场景同项目同单位且双方各至少 30
+            个有效值时重排。权重 {{ voltage.weight }}，尺度 {{ voltage.scale }} V。
+          </p>
+          <article v-for="(x, i) in voltage.prediction.columns">
+            <b
+              >{{ voltage.rows[i].name }} · 分差
+              {{ (voltage.original[i][0].score - voltage.original[i][1].score).toFixed(4) }}</b
+            >
+            <small>{{
+              voltage.prediction.method === "bge" ? "仅语义" : x.triggered ? "已触发" : "未触发"
+            }}</small>
+            {{ x.note }}
+            <div class="rank">
+              <div>
+                原始语义排序
+                <p v-for="(t, j) in voltage.original[i]">
+                  {{ j + 1 }}　{{ name(t.id) }}　{{ t.score.toFixed(4) }}
+                </p>
+              </div>
+              <div v-if="voltage.prediction.method === 'hybrid'">
+                融合排序 {{ x.triggered ? "" : "· 保留原序" }}
+                <p v-for="(t, j) in x.top">
+                  {{ j + 1 }}　{{ name(t.id) }}　{{ (t.fusion ?? t.score).toFixed(4) }}
+                  {{ t.fusion == null ? "原分" : "融合分" }}
+                </p>
+              </div>
+            </div>
+          </article>
+        </template>
+        <p>{{ health.reason }}。距离接近不代表字段含义一定相同。</p>
+      </dialog>
+    </div>
+  </body>
+</html>
